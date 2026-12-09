@@ -189,7 +189,7 @@ flowchart TD
   ST -->|aktif| R{Role?}
   R -->|super_admin| AD["Halaman /admin/dashboard"]
   R -->|user| DA["Halaman /dashboard"]
-  DA --> W{"Langganan ≤7 hari expired?"}
+  DA --> W{"Langganan kurang dari 7 hari expired?"}
   W -->|ya| NB[Tampilkan banner warning]
 ```
 
