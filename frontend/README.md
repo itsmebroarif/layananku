@@ -177,7 +177,7 @@ Alur login lengkap:
 
 ```mermaid
 flowchart TD
-  L[Login form] --> V{Email & password valid?}
+  L[Login form] --> V{"Email & password valid?"}
   V -->|tidak| ERR[Pesan error]
   V -->|ya| S[Sesi dibuat]
   S --> M{must_change_password?}
@@ -187,9 +187,9 @@ flowchart TD
   ST -->|belum mulai| D2[Popup: belum berlaku]
   ST -->|expired| D3[Popup: kedaluwarsa]
   ST -->|aktif| R{Role?}
-  R -->|super_admin| AD[/admin/dashboard]
-  R -->|user| DA[/dashboard]
-  DA --> W{≤7 hari expired?}
+  R -->|super_admin| AD["Halaman /admin/dashboard"]
+  R -->|user| DA["Halaman /dashboard"]
+  DA --> W{"Langganan ≤7 hari expired?"}
   W -->|ya| NB[Tampilkan banner warning]
 ```
 
