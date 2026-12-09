@@ -182,15 +182,6 @@ git commit -m "fix(auth): perbaiki redirect setelah login gagal"
 git commit -m "docs(readme): update alur kontribusi"
 ```
 
-### 7. Checklist Sebelum PR
-
-- [ ] `npm run build` sukses tanpa error
-- [ ] `frontend/.env` tidak ikut ter-commit
-- [ ] Tidak ada credentials hardcoded di kode
-- [ ] Commit message sesuai konvensi
-- [ ] Fitur sudah dites manual di local
-- [ ] Sertakan screenshot jika ada perubahan UI
-
 ---
 
 ## ⌨️ Daftar Perintah
