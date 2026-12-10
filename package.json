@@ -1,35 +1,19 @@
 {
-  "name": "service-management-tools",
-  "version": "0.1.0",
+  "name": "layananku",
+  "version": "1.0.0",
   "private": true,
+  "description": "Monorepo root — jalankan frontend dan backend secara bersamaan.",
   "scripts": {
-    "serve": "vue-cli-service serve",
-    "build": "vue-cli-service build"
-  },
-  "dependencies": {
-    "@mdi/font": "^7.4.47",
-    "core-js": "^3.8.3",
-    "register-service-worker": "^1.7.2",
-    "vue": "^3.2.13",
-    "vue-router": "^4.0.3",
-    "vuetify": "^3.13.7",
-    "vuex": "^4.0.0",
-    "xlsx": "^0.18.5"
+    "dev": "concurrently --names \"frontend,backend\" --prefix-colors \"cyan,yellow\" \"npm run dev:frontend\" \"npm run dev:backend\"",
+    "dev:frontend": "npm --prefix frontend run serve",
+    "dev:backend": "echo Backend (Edge Functions) tidak dijalankan lokal. Gunakan: supabase functions serve",
+    "migrate": "npm --prefix backend run migrate",
+    "seed": "npm --prefix backend run seed",
+    "build": "npm --prefix frontend run build",
+    "install:all": "npm --prefix frontend install && npm --prefix backend install",
+    "deploy:functions": "node scripts/deploy-functions.js"
   },
   "devDependencies": {
-    "@vue/cli-plugin-babel": "~5.0.0",
-    "@vue/cli-plugin-pwa": "~5.0.0",
-    "@vue/cli-plugin-router": "~5.0.0",
-    "@vue/cli-plugin-vuex": "~5.0.0",
-    "@vue/cli-service": "~5.0.0",
-    "puppeteer-core": "^25.16.0",
-    "sass": "^1.106.0",
-    "sass-loader": "^13.3.3"
-  },
-  "browserslist": [
-    "> 1%",
-    "last 2 versions",
-    "not dead",
-    "not ie 11"
-  ]
+    "concurrently": "^9.1.2"
+  }
 }

@@ -1,325 +1,254 @@
-# Service Management Tools (Layananku)
+# 🚀 Layananku
 
-![Vue 3](https://img.shields.io/badge/Vue.js-3-42b883?logo=vuedotjs&logoColor=white)
-![Vuetify 3](https://img.shields.io/badge/Vuetify-3-1867C0?logo=vuetify&logoColor=white)
-![Vuex 4](https://img.shields.io/badge/Vuex-4-35495E)
-![PWA](https://img.shields.io/badge/PWA-installable-5A0FC8)
-![License](https://img.shields.io/badge/Data-100%25%20di%20perangkat%20Anda-success)
+> **Monorepo Layananku** — Platform SaaS manajemen layanan berbasis web: pelanggan, tiket dukungan, project, mitra, staff, POS, dan manajemen user dengan enforcement subscription.
 
-Aplikasi layanan pelanggan & manajemen bisnis **all-in-one** (PWA — installable, berjalan offline, **tanpa backend**, semua data tersimpan di localStorage perangkat Anda).
-
-> 💡 Karena memakai hash router (`#/`) dan `publicPath` relatif, `dist/index.html` bisa dibuka langsung dari disk, dihosting di host apa pun, atau dideploy ke Vercel tanpa konfigurasi tambahan.
+[![Frontend](https://img.shields.io/badge/Frontend-Vue%203%20·%20Vuetify%203-42b883?logo=vuedotjs)](./frontend)
+[![Backend](https://img.shields.io/badge/Backend-Supabase%20·%20PostgreSQL-3ECF8E?logo=supabase)](./backend)
+[![Deploy](https://img.shields.io/badge/Deploy-Vercel-black?logo=vercel)](https://vercel.com)
 
 ---
 
 ## 📑 Daftar Isi
 
-- [Fungsi Tiap Menu](#-fungsi-tiap-menu)
-- [Diagram Alur](#-diagram-alur)
-- [Tech Stack](#-tech-stack)
-- [Keamanan](#-keamanan)
-- [Portabilitas](#-portabilitas)
-- [Menjalankan & Deploy](#-menjalankan--deploy)
-- [Struktur Proyek](#-struktur-proyek)
+- [Arsitektur Project](#-arsitektur-project)
+- [Tim](#-tim)
+- [Struktur Repository](#-struktur-repository)
+- [Cara Berkontribusi](#-cara-berkontribusi)
+- [Daftar Perintah](#-daftar-perintah)
+- [Alur Deployment](#-alur-deployment)
+- [Dokumentasi](#-dokumentasi)
+- [Kontak](#-kontak)
 
 ---
 
-## 🧭 Fungsi Tiap Menu
+## 🏗️ Arsitektur Project
 
-### 1. Dashboard
-Pusat ringkasan harian: KPI tiket (terbuka/diproses/lewat tenggat), pelanggan aktif, omzet harian, agenda hari ini, dan notifikasi stok menipis. Semua angka dihitung langsung dari Vuex getter, tanpa polling API.
-
-### 2. Data Mitra (`/mitras`)
-Database mitra/pelanggan project:
-- CRUD lengkap + jenis perorangan/badan usaha, status prospect/aktif/nonaktif.
-- Kolom **Project Dipesan** — daftar project terkait mitra dengan status & hitungan nilai.
-- Kolom nilai kontrak agregat + kartu statistik total kontrak & tagihan belum lunas.
-- Detail inline: kontak, alamat, catatan, daftar project, tombol **Buat Project** (auto-terisi mitra), cetak invoice/kwitansi terakhir.
-
-### 3. Data Project (`/projects`)
-Mesin penjualan jasa digital:
-- 11 jenis project siap pakai (ERP, SIMRS, LMS, CMS, EMS, POS, Company Profile, Landing Page, Web Profil Bisnis, E-Commerce, Undangan Digital).
-- Builder **kategori fitur & harga** — tambah/ganti nama/hapus fitur, qty, harga, atau muat template fitur per jenis project lalu sesuaikan.
-- Penanggung jawab **hosting & domain**: milik mitra, milik sendiri, atau ditanggung kita (dengan provider/spesifikasi/domain/harga per tahun).
-- Perhitungan: subtotal fitur + hosting − diskon + pajak %, pembayaran bertahap, sisa tagihan, penanda Lunas.
-- **Cetak Invoice / Nota / Kwitansi** (termasuk terbilang Rupiah) langsung ke jendela print.
-- Setiap pembayaran tercatat + cetak kwitansi per pembayaran.
-
-### 4. Data Staff (`/staff`)
-Database penanggung jawab project: CRUD, posisi, kontak, status, filter/hasil pencarian, export CSV.
-
-### 5. Calon Customer (`/prospects`)
-Pipeline cold messaging untuk lead:
-- **Impor Excel/CSV** (SheetJS) dengan pemetaan header fleksibel (Nama/Perusahaan/WA/Email/Minat/Catatan), pratinjau sebelum masuk, anti-duplikat nomor & email.
-- **Ekspor Excel** + unduh template siap isi.
-- Ubah status lead (Baru → Dihubungi → Tertarik → Penawaran → Ditolak → Jadi Mitra/Pelanggan).
-- Tindakan cepat **Kirim WhatsApp** dengan template pesan ber-variabel (`{nama}`, `{perusahaan}`, `{jenis}`, `{business}`) dan status ter-update otomatis setelah dikirim.
-- Konversi lead ke database Pelanggan dengan satu klik.
-
-### 6. Pelanggan (`/customers`)
-Database pelanggan inti: kategori (Umum/UMKM/Korporat/Instansi/Reseller/VIP), status, detail modal berisi riwayat tiket & transaksi, tombol WhatsApp/Email, ekspor CSV.
-
-### 7. Tiket Dukungan (`/tickets`)
-Antrean support: prioritas (Rendah–Mendesak), kanal masuk, tenggat/SLA, penugasan ke staff, catatan internal, filter multi-dimensi, ekspor CSV, indikator lewat tenggat.
-
-### 8. Produk & Jasa (`/catalog`)
-Katalog produk (produk/jasa): harga, stok, penyesuaian stok ter-kontrol, peringatan stok di bawah ambang batas, ekspor CSV.
-
-### 9. POS — Kasir (`/pos`)
-Point of sales ringan: keranjang, diskon, pajak, menghitung sisa, mode **Bayar Pas**, struk cetak otomatis, riwayat transaksi + ekspor CSV, dan pengembalian stok otomatis bila transaksi dibatalkan.
-
-### 10. Kalender Event (`/calendar`)
-Kalender bulanan dengan kategori berwarna: rapat, tenggat, maintenance, dukungan, sales — berwarna berdasarkan kategori.
-
-### 11. Laporan (`/reports`)
-Omzet & laba kotor, grafik harian, komposisi metode pembayaran, produk terlaris, pelanggan teratas, ekspor CSV, dan laporan siap cetak.
-
-### 12. Kalkulator (`/calculator`)
-Kalkulator standar, kalkulator markup/margin penjualan, dan pembagi tagihan (bill split).
-
-### 13. Todo Kanban (`/kanban`)
-Manajemen tugas bebas struktur:
-- Beberapa **board** (kosong → sampai **15**), warna & nama bebas, geser urutan board.
-- Kolom bawaan 3 (To Do / Dikerjakan / Selesai) dan **kolom bisa ditambah, diganti nama, digeser, dan dihapus** dari menu ⋮ per kolom. Board lama otomatis migrasi.
-- Tugas di-drag & drop antar kolom, tugas diberi **checklist todo sendiri** + **deadline** berwarna (terlambat merah, ≤3 hari amber), garis struk untuk tugas selesai.
-
-### 14. Pengaturan (`/settings`)
-Profil usaha (nama, jenis usaha, kontak — ikut tercetak di struk & invoice), mata uang, ambang stok, tema terang/gelap, **manajemen menu bergrup** (tambah/edit/urai/abaikan/urutkan/pulihkan default), **Ekspor/Impor JSON** (seluruh database) dan **Reset Data**.
-
-Global: pencarian `Ctrl+K`, pusat notifikasi lonceng (tiket lewat, stok menipis, agenda), dan tema terang/gelap.
-
----
-
-## 📐 Diagram Alur
-
-### A. Arsitektur data — tanpa server
-```mermaid
-flowchart LR
-  A[User] -->|klik| B[View Vue]
-  B -->|dispatch / commit| C[Store Vuex]
-  C -->|mutasi| D[(localStorage)]
-  D -->|reaktif| C
-  C --> B
-  C -->|getter computed| E[UI re-render]
 ```
-Tidak ada HTTP call untuk data — mode offline penuh, latensi nol, nol data keluar.
-
-### B. Alur POS — Kasir
-```mermaid
-flowchart TD
-  K[Katalog] -->|tambah| J[Keranjang]
-  J --> Q{Diskon & Pajak}
-  Q --> R[Sisa Tagihan]
-  R -->|Bayar Pas| P1[Transaksi tersimpan]
-  R -->|kurang/lebih| P1
-  P1 --> S[Cetak Struk] --> H[Stok berkurang]
-  P1 -->|hapus transaksi| H2[Stok dikembalikan]
-  P1 --> Rp[Riwayat + CSV]
+                    ┌──────────────────────┐
+                    │      Pengguna        │
+                    └──────────┬───────────┘
+                               │
+                    ┌──────────▼───────────┐
+                    │  Frontend (Vercel)   │
+                    │  Vue 3 + Vuetify 3   │
+                    │  ── dipisah folder ──│
+                    └──────────┬───────────┘
+                               │ HTTPS (anon key)
+              ┌────────────────┼─────────────────┐
+              │                │                  │
+   ┌──────────▼─────────┐ ┌───▼────────┐ ┌───────▼─────────┐
+   │  Supabase Auth     │ │ PostgreSQL │ │  Edge Functions │
+   │  (login/session)   │ │ (data+RLS) │ │  (aksi admin)   │
+   └────────────────────┘ └────────────┘ └─────────────────┘
+                                                   │
+                                        ┌──────────▼─────────┐
+                                        │ Cloudinary         │
+                                        │ (storage avatar)   │
+                                        └────────────────────┘
 ```
 
-### C. Alur Project → Invoice / Kwitansi
-```mermaid
-flowchart TD
-  R1[Buat / edit project] --> F[Builder fitur<br>kategori × qty × harga]
-  JD[Template per jenis] --> F
-  H{Hosting & domain} -->|kita| H1[+ biaya provider]
-  H2[mitra / milik sendiri] -.->|tidak dipungut biaya| F
-  F --> T1[Subtotal] --> T2[− Diskon] --> T3[+ Pajak %] --> T4[TOTAL]
-  T4 --> B1[Terima pembayaran] --> KW[Kwitansi + terbilang]
-  T4 --> INV[Invoice / Nota siap cetak]
-  B1 --> C1{Lunas?} -->|ya| CHIP[Status Lunas]
-```
-
-### D. Alur Calon Customer (cold message)
-```mermaid
-flowchart LR
-  X[Excel/CSV] -->|SheetJS| IM[Pratinjau impor]
-  IM -->|merge tanpa duplikat| DB[(Prospects)]
-  DB -->|pilih lead| MSG[Template pesan<br>nama/perusahaan/jenis]
-  MSG --> WA[wa.me dengan teks jadi]
-  WA --> ST[Status → Dihubungi]
-  ST -->|tertarik + deal| CVT[Jadikan Pelanggan]
-  CVT --> CU[(Customers)]
-```
-
-### E. Alur Todo Kanban
-```mermaid
-flowchart TD
-  B[Board baru<br>maks 15] --> C[Draf 3 kolom default]
-  C --> C1[Tambah / rename / geser / hapus kolom]
-  C1 --> K1[Tugas checklist todo + deadline]
-  K1 --> D1[Drag & drop antar kolom]
-  D1 --> Z[Progres per tugas + statistik global]
-```
-
-### F. Alur Tiket Dukungan
-```mermaid
-flowchart LR
-  TI[Input tiket kanal apa pun] --> PR[Prioritas + deadline SLA]
-  PR --> AS[Assign staff]
-  AS --> WO{Status kerja}
-  WO -->|open → diproses| IP[Fokus menyelesaikan]
-  WO -->|menunggu balasan| WAIT[Nudge pelanggan]
-  IP --> RE[Resolved] --> CL[Closed]
-  PR -.->|lewat tenggat| LN[Lonceng notif di app bar]
-```
-
-### G. Back-up & Pemulihan data
-```mermaid
-flowchart LR
-  LC[(localStorage semua modul)] -->|Pengaturan → Ekspor JSON| F1[berkas .json]
-  F1 --> SIMPAN[Simpan di drive/cloud pribadi]
-  SIMPAN -->|Impor JSON| LC2[Restore semua data]
-  LC --> CSV1[Ekspor CSV per modul]
-```
-Keguguran data akibat perangkat rusak dapat dipulihkan: ekspor JSON berkala + simpan di tempat terpercaya.
-
-### H. PWA Offline & Installable
-```mermaid
-flowchart TD
-  KUNJUNG[Kunjungan pertama] --> SW[Service worker ter-registrasi]
-  SW --> SHELL[Cache app-shell + aset]
-  SHELL --> OFF[Mode offline: buka PWA, data tetap dari localStorage]
-  INST[Tambah ke layar utama] --> NAT[PWA installable di browser modern]
-```
-
-### I. Pipeline deploy (GitHub → Vercel)
-```mermaid
-flowchart LR
-  DEV[Edit kode lokal] --> CM[git commit] --> PU[git push origin main]
-  PU --> GH[GitHub repo]
-  GH --> VC{Vercel otomatis build}
-  VC --> NB[npm ci] --> BB[npm run build] --> OUT[dist/]
-  OUT --> CDN[CDN global HTTPS]
-  CDN --> USER[Pengguna siap akses]
-```
-
----
-
-## 🛠 Tech Stack
-
-| Bagian | Teknologi | Kegunaan |
+| Komponen | Teknologi | Fungsi |
 |---|---|---|
-| Kerangka UI | **Vue 3** (Options API) | Komposisi komponen reaktif |
-| Design System | **Vuetify 3** + Material Design Icons | 14 menu siap akses, dark mode |
-| Manajemen state | **Vuex 4** | Persist localStorage per mutasi |
-| Rute | **vue-router 4** (hash mode) | Routing tanpa konfigurasi server — aman di semua hosting statis |
-| Build | **Vue CLI 5** (webpack) | `serve` untuk debug, `build` untuk produksi |
-| PWA | **cli-plugin-pwa + Workbox** | Installable, cache aset, offline-first |
-| Excel/CSV | **SheetJS (xlsx)** + util CSV sendiri | Impor/ekspor data, template lead |
-| Cetak dokumen | HTML print window | Invoice/nota/kwitansi/struk/laporan |
-| Angka | `Intl.NumberFormat` bawaan | Format mata uang id-ID |
-| Hosting | **Vercel** + CDN | HTTPS otomatis, deploy dari GitHub |
-| Data | **localStorage** (kunci berawalan `smt_`) | Database pengguna 100% milik perangkat |
-
-Catatan penting: tidak ada server, tidak ada database remote, tidak ada analitik pihak ketiga, tidak ada SDK eksternal di runtime.
+| Frontend | [Vue 3](https://vuejs.org) + [Vuetify 3](https://vuetifyjs.com) + [Vuex 4](https://vuex.vuejs.org) | UI aplikasi, deploy ke Vercel → [README frontend](./frontend/README.md) |
+| Database | [Supabase PostgreSQL](https://supabase.com) + RLS | Data user, profiles, audit log, settings → [README backend](./backend/README.md) |
+| Auth | Supabase Auth | Login, session, JWT, ganti password → [README backend](./backend/README.md) |
+| Aksi Admin | Edge Functions (Deno/TypeScript) | Buat user, manage user, reset password, signature Cloudinary → [README backend](./backend/README.md) |
+| Avatar | [Cloudinary](https://cloudinary.com) | Upload dan transformasi foto profil |
+| Deployment | [Vercel](https://vercel.com) (frontend) + [Supabase](https://supabase.com) (backend) | CI/CD otomatis |
 
 ---
 
-## 🔐 Keamanan
+## 👥 Tim
 
-**Data 100% milik Anda dan tidak pernah keluar dari perangkat.** Model ini bekerja seluruhnya tanpa server:
-
-1. **Zero-backend = meminimalkan serangan** — tidak ada API, tidak ada login, tidak ada database remote yang bisa dicuri dari tamu jaringan. Tidak ada kredensial yang disimpan.
-2. **Isolasi data** — semua data berada di `localStorage` browser, terikat pada origin (domain) aplikasi, hanya dapat dibaca di perangkat Anda. Hosting Vercel memakai **HTTPS otomatis**.
-3. **Tanpa pihak ketiga** — font & ikon di-bundle lokal (bukan CDN Google), tidak ada skrip analitik/iklan, tidak ada yang bisa melacak pengguna.
-4. Perlindungan **XSS** berlapis:
-   - Vue 3 meng-escape semua interpolasi template secara bawaan; proyek ini **tidak memakai `v-html`, `innerHTML`, `eval()`, maupun `new Function()`** — diverifikasi bersih di seluruh basis kode.
-   - Ketiga jalur cetak — invoice/nota/kwitansi (`src/utils/printProject.js`), struk POS (`src/views/PosView.vue`), dan laporan (`src/views/ReportsView.vue`) — meng-escape semua input pengguna lewat fungsi `esc()` sebelum masuk ke jendela print, sehingga nama pelanggan/harga/catatan tidak bisa menyuntik skrip.
-5. **Impor yang dibatasi** — file Excel & CSV hanya dibaca di memori browser (FileReader), dinormalisasi ke string & angka sebelum masuk state; tanpa eksekusi makro, tanpa akses berkas sistem.
-6. **Secret-free** — tidak ada `.env`, tidak ada token/private key, tidak ada kredensial yang bisa bocor dari repo.
-7. **Data bisa dikendalikan sepenuhnya pengguna**: Ekspor JSON kapan saja, hapus seluruh data dengan **Reset Data**, dan browser native membersihkan data situs jika diinginkan.
-8. **Dependencies terkunci** — lockfile `package-lock.json` di-commit; perbarui berkala dan jalankan `npm audit`.
-9. **Batas keamanan yang perlu dipahami jujur** — `localStorage` **tidak terenkripsi**: siapa pun yang membuka aplikasi di perangkat Anda (termasuk lewat DevTools) bisa membaca isinya. Karena itu: aktifkan kunci layar/perangkat, jangan simpan data sensitif tingkat tinggi (nomor kartu, KTP, kredensial pihak ketiga), dan manfaatkan Ekspor JSON + enkripsi berkas bila perlu.
-
-> ⚠️ Catatan jujur: model ini sangat kuat untuk penggunaan **per-perangkat** (individu + backup). Sinkronisasi multi-perangkat/tim membutuhkan backend & autentikasi sendiri — itu ekspansi terpisah, bukan bagian dari arsitektur saat ini.
+| Nama | Peran | Tanggung Jawab |
+|---|---|---|
+| **Arief Permana** | Tech Lead | Review PR, arsitektur, keputusan teknis, manajemen repository |
+| **Alfarobby** | Anggota Team | Development fitur, implementasi, dokumentasi |
 
 ---
 
-## 🧳 Portabilitas
+## 📁 Struktur Repository
 
-### A. Aplikasi bisa dijalankan di mana saja
-
-Fondasinya sengaja dibuat bebas infrastruktur:
-
-| Keputusan di kode | Dampak portabilitas |
-|---|---|
-| Hash router — `createWebHashHistory` (`src/router/index.js`) | URL berbentuk `#/tickets`, tanpa konflik path di hosting mana pun |
-| `publicPath: './'` (`vue.config.js`) | Semua aset dipanggil relatif — aman di subfolder / IP / `file://` |
-| Tanpa backend, tanpa `.env`, tanpa API | Build sukses di mesin mana pun tanpa rahasia |
-| `package-lock.json` di-commit | `npm ci` = dependensi identik, build terreproduksi |
-
-Konsekuensi praktisnya:
-
-- **`dist/index.html` bisa diklik dua kali langsung dari disk** (protokol `file://`) — cocok untuk flashdisk, backup offline, atau komputer tanpa internet. *Catatan: service worker tidak aktif di `file://`, tapi aplikasi dan seluruh data tetap berfungsi normal.*
-- **Target hosting bebas**: Vercel (ter-detect otomatis dari git), Netlify, GitHub Pages, Cloudflare Pages, shared hosting cPanel/Plesk, nginx internal, atau folder jaringan lokal — cukup unggah isi `dist/`. Hash mode tidak menuntut SPA fallback, jadi konfigurasi server pun tidak wajib.
-- **PWA installable & offline-first**: setelah kunjungan pertama, Workbox mem-cache *app-shell* (NetworkFirst) dan aset gambar/font (CacheFirst) — aplikasi tetap terbuka tanpa internet dan bisa dipasang sebagai aplikasi di Android, iOS, dan desktop.
-- **Lintas browser modern**: mengikuti browserslist `> 1%, last 2 versions, not dead` — Chrome/Edge/Firefox/Safari versi terbaru, termasuk mode mobile.
-
-### B. Data bisa dipindahkan antar perangkat
-
-| Kebutuhan | Cara |
-|---|---|
-| Pindah HP / laptop baru | Pengaturan → **Ekspor JSON** di perangkat lama → **Impor JSON** di perangkat baru |
-| Backup berkala | Ekspor JSON (berkas tunggal, seluruh modul) → simpan di drive/cloud pribadi |
-| Buka di komputer lain tanpa install | Salin folder `dist/` → buka `index.html` di browser apa pun |
-| Olah data di Excel / Google Sheets | **Ekspor CSV** per modul (pelanggan, tiket, transaksi, laporan, staff, dll.) |
-| Impor lead dari daftar lama | **Impor Excel/CSV** di Calon Customer (SheetJS, dengan pratinjau & anti-duplikat) |
-
-Mekanisme teknisnya:
-
-- **Ekspor/Impor JSON** memindahkan seluruh modul data sekaligus (settings, pelanggan, tiket, katalog, transaksi, agenda, staff, mitra, project, prospek, kanban) dalam satu berkas ber-versi (`version: 4`) — format ini yang menjamin berkas backup lama tetap terbaca saat skema aplikasi berkembang.
-- **Batas yang perlu diingat**: `localStorage` terikat pada *origin* (domain) browser. Pindah domain = data "tertinggal" di domain lama. Selalu **Ekspor JSON sebelum pindah domain/hosting**, lalu Impor JSON setelahnya. Data juga tidak otomatis sinkron antar perangkat — itu memang desainnya (tanpa backend).
+```
+layananku/
+│
+├── 📁 frontend/               # Aplikasi Vue.js — lihat frontend/README.md
+├── 📁 backend/                # Database & Edge Functions — lihat backend/README.md
+│
+├── 📁 scripts/               # Script otomasi root
+│   └── deploy-functions.js     # Deploy semua Edge Functions ke Supabase
+│
+├── 📁 docs/                   # Dokumentasi internal
+│   ├── agent-rules.md          # Aturan development untuk AI agent
+│   ├── login-dan-manajemen-user.md  # Spesifikasi fitur auth & admin
+│   ├── setup.md                # Panduan setup infrastruktur
+│   └── changelog-alfarobby.md  # Log pekerjaan anggota tim
+│
+├── package.json               # Scripts root (dev, build, migrate, seed, deploy)
+├── .gitignore
+└── README.md                  # Anda di sini
+```
 
 ---
 
-## 🚀 Menjalankan & Deploy
+## 🤝 Cara Berkontribusi
+
+Panduan lengkap untuk anggota tim yang ingin berkontribusi.
+
+### 1. Prasyarat
+
+- **Node.js v18+** — [download](https://nodejs.org/)
+- **Git** — [download](https://git-scm.com/)
+- Akses credentials — minta ke [Tech Lead](#-kontak)
+
+### 2. Clone & Setup Awal
 
 ```bash
-# lokal dev
-npm install
-npm run serve        # http://localhost:8080
+# Clone repository
+git clone https://github.com/itsmebroarif/layananku.git
+cd layananku
 
-# build produksi
-npm run build        # → dist/
-
-# deploy
-git push             # Vercel ter-detect → build otomatis
+# Install semua dependencies (frontend + backend + root)
+npm run install:all
 ```
 
-Deploy ke Vercel: Import repo `itsmebroarif/layananku` — `vercel.json` sudah menangani `buildCommand` + `outputDirectory: dist` + SPA fallback.
+### 3. Setup Environment Variables
+
+```bash
+# Copy template
+cp frontend/.env.example frontend/.env
+```
+
+Buka `frontend/.env`, isi semua value. Keterangan tiap variable ada di dalam file.
+
+> **🔑 Butuh credentials?** Hubungi **Arief Permana** (Tech Lead).
+
+### 4. Mulai Development
+
+```bash
+# Jalankan aplikasi
+npm run dev
+
+# Buka browser
+# → http://localhost:8080
+```
+
+### 5. Alur Kerja (Workflow)
+
+**Buat branch baru** — penamaan: `{nama}/{yyyymmdd}-{deskripsi-kebab-case}`
+
+```bash
+# Pastikan branch terbaru
+git checkout main
+git pull origin main
+
+# Buat branch baru
+git checkout -b robby/20261208-tambah-fitur-laporan
+
+# Kerjakan fitur...
+
+# Commit — gunakan conventional commits
+git add .
+git commit -m "feat(laporan): tambah grafik omzet bulanan"
+
+# Push dan buat PR
+git push origin robby/20261208-tambah-fitur-laporan
+```
+
+**Buat Pull Request:**
+1. Buka link PR yang muncul setelah push
+2. Isi template PR (lihat [contoh PR](#))
+3. Tunggu review dari **Arief Permana** (Tech Lead)
+4. Setelah approved, merge
+
+### 6. Aturan Commit Message
+
+Format: `{type}({scope}): {deskripsi}`
+
+| Type | Kapan dipakai |
+|---|---|
+| `feat` | Fitur baru |
+| `fix` | Perbaikan bug |
+| `docs` | Dokumentasi |
+| `refactor` | Perubahan kode tanpa ubah perilaku |
+| `style` | Format, whitespace, penamaan |
+| `test` | Tambah/perbaiki test |
+| `chore` | Maintenance, dependencies |
+
+**Contoh:**
+```bash
+git commit -m "feat(admin): tambah filter status langganan di user list"
+git commit -m "fix(auth): perbaiki redirect setelah login gagal"
+git commit -m "docs(readme): update alur kontribusi"
+```
 
 ---
 
-## 📂 Struktur Proyek
+## ⌨️ Daftar Perintah
 
-```
-src/
-├── components/        # Dialog & komponen bersama (ProjectDialog, StatCard, MenuSettings, dll.)
-├── layouts/           # AppLayout (sidebar bergrup + app bar)
-├── plugins/           # Vuetify
-├── store/
-│   ├── index.js       # Registrasi modul + Ekspor/Impor/Reset seluruh data
-│   └── modules/       # settings, customers, prospects, projects, mitras, staff,
-│                      # kanban, catalog, transactions, tickets, events, menu, ui
-├── utils/             # storage (prefix smt_), format, id, export, printProject,
-│                      # projectPresets, options
-├── views/             # 14 halaman sesuai menu
-└── router/index.js    # hash router
-```
+Semua perintah dijalankan dari **root project**:
 
-Kunci localStorage: `smt_settings`, `smt_customers`, `smt_prospects`, `smt_mitras`, `smt_projects`, `smt_staff`, `smt_kanban`, `smt_catalog`, `smt_transactions`, `smt_tickets`, `smt_events`, `smt_menu`.
+| Command | Fungsi | Keterangan |
+|---|---|---|
+| `npm run install:all` | Install semua dependencies | Frontend + backend + root |
+| `npm run dev` | Jalankan dev server | Frontend di `localhost:8080` |
+| `npm run build` | Build frontend production | Output ke `frontend/dist/` |
+| `npm run migrate` | Jalankan database migration | Hanya sekali per perubahan skema |
+| `npm run seed` | Seed Admin Utama | Hanya sekali di awal |
+| `npm run deploy:functions` | Deploy Edge Functions | Jalankan saat ada perubahan fungsi |
 
 ---
 
-## ⌨️ Pintasan Berguna
+## 🚀 Alur Deployment
 
-- `Ctrl + K` / `/` — pencarian global (tiket, pelanggan, produk, project, menu)
-- **Buat Board** — maksimal 15 board kanban; menu ⋮ tiap kolom untuk rename/geser/hapus
-- Setiap tabel menyediakan tombol ekspor CSV di area filter
+### Frontend → Vercel
+
+```mermaid
+flowchart LR
+  DEV[developer push] --> GH[GitHub main]
+  GH --> VC[Vercel auto-build]
+  VC --> BUILD[npm run build]
+  BUILD --> CDN[CDN global HTTPS]
+  CDN --> USER[Aplikasi live]
+```
+
+1. Push ke branch `main`
+2. Vercel otomatis build dan deploy
+3. Environment variables di-set di Vercel Dashboard
+
+### Backend → Supabase
+
+```bash
+npm run deploy:functions
+```
+
+Satu perintah, semua Edge Functions ter-deploy. Lihat detail di [README backend](./backend/README.md#deploy).
 
 ---
 
-<div align="center">
-  <sub>Dibuat dengan Vue 3 + Vuetify — data Anda 100% milik perangkat Anda.</sub>
-</div>
+## 📚 Dokumentasi
+
+| Dokumen | Isi |
+|---|---|
+| [frontend/README.md](./frontend/README.md) | Detail aplikasi frontend, struktur, menjalankan |
+| [backend/README.md](./backend/README.md) | Database, Edge Functions, migration, deployment |
+| [docs/agent-rules.md](./docs/agent-rules.md) | Aturan development untuk AI agent |
+| [docs/login-dan-manajemen-user.md](./docs/login-dan-manajemen-user.md) | Spesifikasi fitur auth & admin |
+| [docs/setup.md](./docs/setup.md) | Panduan setup infrastruktur Supabase |
+| [docs/changelog-alfarobby.md](./docs/changelog-alfarobby.md) | Log pekerjaan Alfarobby |
+
+---
+
+## 📞 Kontak
+
+| Keperluan | Hubungi |
+|---|---|
+| Credentials (`.env`, Supabase, Cloudinary) | **Arief Permana** — Tech Lead |
+| Pertanyaan teknis / code review | **Arief Permana** — Tech Lead |
+| Fitur & implementasi | **Alfarobby** — Anggota Team |
+
+---
+
+## 📄 License
+
+Private & Proprietary — Hak Cipta © 2026 Layananku.

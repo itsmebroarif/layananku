@@ -1,6 +1,13 @@
 <template>
   <v-app>
-    <app-layout />
+    <app-layout v-if="!standalone" />
+    <v-main v-else>
+      <router-view />
+    </v-main>
+
+    <account-status-dialog />
+    <subscription-expiry-notice />
+
     <v-snackbar
       v-model="snackbar.show"
       :color="snackbar.color"
@@ -17,23 +24,32 @@
 
 <script>
 import { computed, watch, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useStore } from 'vuex'
 import { useTheme } from 'vuetify'
 import AppLayout from '@/layouts/AppLayout.vue'
+import AccountStatusDialog from '@/components/auth/AccountStatusDialog.vue'
+import SubscriptionExpiryNotice from '@/components/auth/SubscriptionExpiryNotice.vue'
 
 export default {
   name: 'App',
-  components: { AppLayout },
+  components: { AppLayout, AccountStatusDialog, SubscriptionExpiryNotice },
   setup () {
     const store = useStore()
     const theme = useTheme()
+    const route = useRoute()
     const snackbar = computed(() => store.state.ui.snackbar)
+
+    // Halaman login & ganti kata sandi tampil tanpa sidebar aplikasi
+    const standalone = computed(() => route.name === 'login' || route.name === 'change-password')
 
     watch(() => store.getters['settings/theme'], v => {
       theme.global.name.value = v
     }, { immediate: true })
 
     onMounted(() => {
+      // Notifikasi data aplikasi hanya relevan bila user sudah masuk
+      if (!store.getters['auth/isAuthenticated']) return
       const events = store.getters['events/todayEvents']
       if (events.length) {
         store.dispatch('ui/notify', {
@@ -52,7 +68,7 @@ export default {
       }
     })
 
-    return { snackbar, hide: () => store.commit('ui/HIDE_SNACKBAR') }
+    return { snackbar, standalone, hide: () => store.commit('ui/HIDE_SNACKBAR') }
   }
 }
 </script>
