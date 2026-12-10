@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
     const profile = profiles[0]
     if (!profile) return unauthorized('Profil tidak ditemukan.')
 
-    const isAdmin = profile.role === 'super_admin'
+    const isAdmin = profile.role === 'super_admin' && profile.account_status === 'active'
     const isActive = profile.account_status === 'active' &&
       new Date(profile.subscription_end_at).getTime() > Date.now()
 

@@ -1,4 +1,4 @@
-import { supabase } from './supabaseClient'
+import { supabase, extractEdgeFunctionError } from './supabaseClient'
 import { evaluateSubscription } from '@/utils/subscriptionStatus'
 
 const PROFILE_COLUMNS = 'id, full_name, email, phone, avatar_url, avatar_public_id, role, account_status, subscription_start_at, subscription_end_at, must_change_password, internal_notes, last_login_at, created_at, updated_at'
@@ -11,18 +11,9 @@ function requireEnv () {
 
 async function invokeEdge (name, body) {
   const { data, error } = await supabase.functions.invoke(name, { body })
-  if (error) {
-    // Edge Function mengembalikan { error: string } dengan status non-2xx
-    let message = 'Terjadi kesalahan di server.'
-    try {
-      const text = typeof error === 'object' ? (error.message || error.context?.error) : String(error)
-      if (text) message = text
-      if (data?.error) message = data.error
-    } catch (e) { /* diabaikan */ }
+  if (error || (data && typeof data === 'object' && data.error)) {
+    const message = await extractEdgeFunctionError(error, data)
     throw new Error(message)
-  }
-  if (data && typeof data === 'object' && data.error) {
-    throw new Error(data.error)
   }
   return data
 }

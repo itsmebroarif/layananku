@@ -202,6 +202,9 @@ export default {
           ...result.profile,
           subscriptionStatus: evaluateSubscription(result.profile, new Date(), store.getters['auth/appSettings']?.expiry_warning_days ?? 7)
         }
+        if (isSelf.value) {
+          store.commit('auth/SET_PROFILE', result.profile)
+        }
         store.dispatch('ui/notify', {
           text: `Perubahan akun ${user.value.full_name} berhasil disimpan.`,
           color: 'success'

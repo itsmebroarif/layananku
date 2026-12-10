@@ -72,9 +72,16 @@ function checkCLI () {
   }
 }
 
+function runTool (bin, args, opts = {}) {
+  if (process.platform === 'win32') {
+    return spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/c', `${bin}.cmd`, ...args], opts)
+  }
+  return spawnSync(bin, args, opts)
+}
+
 if (!checkCLI()) {
   console.log('  ℹ Supabase CLI belum terinstall. Menginstall...')
-  const install = spawnSync('npm', ['install', '-g', 'supabase'], { stdio: 'inherit' })
+  const install = runTool('npm', ['install', '-g', 'supabase'], { stdio: 'inherit' })
   if (install.status !== 0) {
     console.error('  ✗ Gagal menginstall Supabase CLI.')
     console.error('    Coba manual: npm install -g supabase\n')
@@ -103,45 +110,95 @@ console.log(`  Fungsi yang akan di-deploy (${functions.length}):`)
 functions.forEach(f => console.log(`    - ${f}`))
 console.log()
 
-// ── Deploy ────────────────────────────────────────────────────────
-const deployEnv = {
-  ...process.env,
-  SUPABASE_ACCESS_TOKEN: ACCESS_TOKEN,
-}
+// ── Sinkronkan secret Cloudinary (jika terisi di frontend/.env) ───
+async function syncCloudinarySecrets () {
+  const cloudName = env.CLOUDINARY_CLOUD_NAME || env.VUE_APP_CLOUDINARY_CLOUD_NAME
+  const apiKey = env.CLOUDINARY_API_KEY
+  const apiSecret = env.CLOUDINARY_API_SECRET
 
-let failed = 0
+  const missing = []
+  if (!cloudName) missing.push('VUE_APP_CLOUDINARY_CLOUD_NAME / CLOUDINARY_CLOUD_NAME')
+  if (!apiKey) missing.push('CLOUDINARY_API_KEY')
+  if (!apiSecret) missing.push('CLOUDINARY_API_SECRET')
 
-for (const fnName of functions) {
-  process.stdout.write(`  → Deploy ${fnName} … `)
+  if (missing.length > 0) {
+    console.log(`  ! Secret Cloudinary belum lengkap di frontend/.env (${missing.join(', ')}) — lewati sinkronisasi secret.\n`)
+    return
+  }
 
-  const result = spawnSync(
-    'supabase',
-    ['functions', 'deploy', fnName, `--remote=${PROJECT_REF}`, '--no-verify-jwt', '--yes'],
-    {
-      env: deployEnv,
-      cwd: path.resolve(__dirname, '../backend'),
-      stdio: 'pipe',
-    }
-  )
+  process.stdout.write('  → Sinkronkan secret Cloudinary ke Supabase … ')
+  const res = await fetch(`https://api.supabase.com/v1/projects/${PROJECT_REF}/secrets`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${ACCESS_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify([
+      { name: 'CLOUDINARY_CLOUD_NAME', value: cloudName },
+      { name: 'CLOUDINARY_API_KEY', value: apiKey },
+      { name: 'CLOUDINARY_API_SECRET', value: apiSecret },
+    ]),
+  })
 
-  if (result.status === 0) {
-    console.log('✓')
+  if (res.ok) {
+    console.log('✓\n')
   } else {
     console.log('✗')
-    const errMsg = (result.stderr?.toString() || '') + (result.stdout?.toString() || '')
-    console.error(`    ${errMsg.trim().split('\n').slice(0, 3).join('\n    ')}`)
-    failed++
+    const errText = await res.text().catch(() => '')
+    console.error(`    Gagal sinkronkan secret (${res.status}): ${errText.slice(0, 200)}\n`)
   }
 }
 
-// ── Hasil ─────────────────────────────────────────────────────────
-console.log()
-if (failed === 0) {
-  console.log('╔══════════════════════════════════════╗')
-  console.log('║   Semua fungsi berhasil di-deploy! ✓  ║')
-  console.log('╚══════════════════════════════════════╝')
-  console.log(`\n  Live di: https://${PROJECT_REF}.supabase.co/functions/v1/`)
-} else {
-  console.log(`  ✗ ${failed} fungsi gagal di-deploy. Cek error di atas.`)
-  process.exit(1)
+// ── Deploy ────────────────────────────────────────────────────────
+async function main () {
+  await syncCloudinarySecrets()
+
+  const deployEnv = {
+    ...process.env,
+    SUPABASE_ACCESS_TOKEN: ACCESS_TOKEN,
+  }
+
+  let failed = 0
+
+  for (const fnName of functions) {
+    process.stdout.write(`  → Deploy ${fnName} … `)
+
+    const result = runTool(
+      'supabase',
+      ['functions', 'deploy', fnName, `--remote=${PROJECT_REF}`, '--no-verify-jwt', '--use-api', '--yes'],
+      {
+        env: deployEnv,
+        cwd: path.resolve(__dirname, '../backend'),
+        stdio: 'pipe',
+      }
+    )
+
+    if (result.status === 0) {
+      console.log('✓')
+    } else {
+      console.log('✗')
+      const errMsg = [result.error?.message, result.stderr?.toString(), result.stdout?.toString()]
+        .filter(Boolean)
+        .join('\n')
+      console.error(`    ${errMsg.trim().split('\n').slice(0, 5).join('\n    ')}`)
+      failed++
+    }
+  }
+
+  // ── Hasil ─────────────────────────────────────────────────────────
+  console.log()
+  if (failed === 0) {
+    console.log('╔══════════════════════════════════════╗')
+    console.log('║   Semua fungsi berhasil di-deploy! ✓  ║')
+    console.log('╚══════════════════════════════════════╝')
+    console.log(`\n  Live di: https://${PROJECT_REF}.supabase.co/functions/v1/`)
+  } else {
+    console.log(`  ✗ ${failed} fungsi gagal di-deploy. Cek error di atas.`)
+    process.exit(1)
+  }
 }
+
+main().catch((err) => {
+  console.error('  ✗ Terjadi kesalahan saat deploy:', err.message)
+  process.exit(1)
+})

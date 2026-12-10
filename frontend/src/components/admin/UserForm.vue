@@ -18,6 +18,7 @@
             size="small"
             prepend-icon="mdi-camera-outline"
             :loading="uploading"
+            :disabled="submitting || uploading"
             @click="pickAvatar"
           >
             {{ avatarUrl ? 'Ganti Foto' : 'Unggah Foto' }}
@@ -25,11 +26,15 @@
           <div class="text-caption text-medium-emphasis mt-1">
             JPG, PNG, atau WebP. Maksimal 2 MB. Opsional.
           </div>
+          <div v-if="avatarError" class="text-caption text-error mt-1" role="alert">
+            {{ avatarError }}
+          </div>
           <v-btn
             v-if="avatarUrl"
             variant="text"
             size="x-small"
             class="mt-1"
+            :disabled="submitting || uploading"
             @click="removeAvatar"
           >
             Hapus foto
@@ -153,7 +158,7 @@
         color="primary"
         size="large"
         :loading="submitting"
-        :disabled="submitting"
+        :disabled="submitting || uploading"
         :prepend-icon="mode === 'create' ? 'mdi-account-plus-outline' : 'mdi-content-save-outline'"
       >
         {{ mode === 'create' ? 'Buat User' : 'Simpan Perubahan' }}
@@ -213,8 +218,8 @@ export default {
     const avatarPreview = ref(props.initial.avatarUrl || '')
     const avatarPublicId = ref(props.initial.avatarPublicId || '')
     const uploading = ref(false)
+    const avatarError = ref('')
     const fileInput = ref(null)
-    const pendingFile = ref(null)
 
     const errors = reactive({
       fullName: [], email: [], phone: [], tempPassword: [], start: [], end: []
@@ -235,9 +240,10 @@ export default {
     async function onAvatarPicked (e) {
       const file = e.target.files?.[0]
       if (!file) return
-      pendingFile.value = file
+      avatarError.value = ''
+      const objectUrl = URL.createObjectURL(file)
       // Pratinjau lokal dulu
-      avatarPreview.value = URL.createObjectURL(file)
+      avatarPreview.value = objectUrl
       // Unggah signed langsung
       uploading.value = true
       try {
@@ -245,18 +251,19 @@ export default {
         avatarUrl.value = result.url
         avatarPublicId.value = result.publicId
         avatarPreview.value = result.url
-        pendingFile.value = null
       } catch (err) {
         avatarPreview.value = avatarUrl.value
-        pendingFile.value = null
+        avatarError.value = err.message
         store.dispatch('ui/notify', { text: err.message, color: 'error' })
       } finally {
+        URL.revokeObjectURL(objectUrl)
         uploading.value = false
         e.target.value = ''
       }
     }
 
     function removeAvatar () {
+      avatarError.value = ''
       avatarUrl.value = ''
       avatarPreview.value = ''
       avatarPublicId.value = ''
@@ -330,7 +337,7 @@ export default {
     return {
       fullName, email, phone, tempPassword, showPassword, startInput, endInput,
       accountStatus, internalNotes, avatarUrl, avatarPreview, avatarPublicId,
-      uploading, fileInput, errors, statusOptions, initials,
+      uploading, avatarError, fileInput, errors, statusOptions, initials,
       pickAvatar, onAvatarPicked, removeAvatar, generate, submit, passwordRulesText, emit
     }
   }

@@ -22,6 +22,27 @@ export const supabase = createClient(
   }
 )
 
+/** Ambil pesan error yang aman dari hasil `supabase.functions.invoke`. */
+export async function extractEdgeFunctionError (error, data, fallback = 'Terjadi kesalahan di server.') {
+  if (data && typeof data === 'object' && data.error) {
+    return data.error
+  }
+  const ctx = error?.context
+  if (ctx && typeof ctx.json === 'function') {
+    try {
+      const parsed = await ctx.clone().json()
+      if (parsed?.error) return parsed.error
+    } catch (e) { /* abaikan respons non-JSON */ }
+  }
+  if (typeof error?.context?.error === 'string' && error.context.error) {
+    return error.context.error
+  }
+  if (typeof error?.message === 'string' && error.message && !error.message.startsWith('Edge Function returned a non-2xx')) {
+    return error.message
+  }
+  return fallback
+}
+
 /** Ambil waktu server Supabase sebagai acuan kedaluwarsa. */
 export async function fetchServerTime () {
   const { data, error } = await supabase.rpc('now_iso')
