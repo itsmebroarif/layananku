@@ -1,4 +1,5 @@
 import { createStore } from 'vuex'
+import auth from './modules/auth'
 import settings from './modules/settings'
 import customers from './modules/customers'
 import tickets from './modules/tickets'
@@ -15,7 +16,7 @@ import kanban from './modules/kanban'
 
 const store = createStore({
   modules: {
-    settings, customers, tickets, catalog, transactions, events, ui, menu,
+    auth, settings, customers, tickets, catalog, transactions, events, ui, menu,
     staff, mitras, projects, prospects, kanban
   },
   actions: {
